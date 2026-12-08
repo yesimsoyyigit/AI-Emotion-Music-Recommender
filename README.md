@@ -67,7 +67,6 @@ Based on the predicted emotion, the system presents music playlist recommendatio
 
 ![Music Recommendation](screenshots/music-recommendation.png)
 
-*Note: Replace the screenshot paths with actual project screenshots.*
 
 ## 📂 Project Structure
 
