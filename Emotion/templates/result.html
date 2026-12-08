@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sonuç Sayfası</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; margin-top: 50px; background-color: #f4f4f4; }
+        .container { background-color: white; padding: 40px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); display: inline-block; width: 320px; }
+        h1 { color: #333; margin-bottom: 5px; }
+        h2 { color: #5cb85c; margin-top: 5px; }
+        .buttons { margin-top: 30px; }
+        .buttons button { padding: 15px 10px; font-size: 14px; border: none; border-radius: 8px; cursor: pointer; transition: background-color 0.3s; width: 100%; margin-bottom: 10px; }
+        .youtube { background-color: #ff0000; color: white; }
+        .spotify { background-color: #1DB954; color: white; }
+        .retry { background-color: #5bc0de; color: white; margin-top: 20px; width: 100%; }
+        .youtube:hover { background-color: #cc0000; }
+        .spotify:hover { background-color: #179344; }
+        .retry:hover { background-color: #46b8da; }
+        .info-text { font-size: 12px; color: #666; margin-top: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Tespiti Yapılan Duygu:</h1>
+        <h2>{{ data.emotion }}</h2> 
+
+        <p>Ruh halinizi iyileştirmek için bir platform seçin:</p>
+        
+        <div class="buttons">
+            <a href="{{ data.youtube_url }}" target="_blank">
+                <button class="youtube">▶️ YouTube Playlist'ini Aç</button>
+            </a>
+            
+            <a href="{{ data.spotify_url }}" target="_blank" onclick="handleSpotifyClick(event)">
+                <button class="spotify">🎧 Spotify Playlist'ini Aç</button>
+            </a>
+            <div class="info-text">Spotify linki web tarayıcınızda açılacaktır</div>
+        </div>
+
+        <a href="/">
+            <button class="retry">🔄 Tekrar Dene</button>
+        </a>
+    </div>
+
+    <script>
+        // Spotify için basit bir yönlendirme fonksiyonu
+        function handleSpotifyClick(event) {
+            // Eğer kullanıcı mobildeyse ve Spotify uygulaması varsa açabilir
+            if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+                // Mobil cihazlarda deep link denemesi
+                const spotifyDeepLink = "spotify:search:" + encodeURIComponent("{{ data.emotion }} playlist");
+                
+                // Önce deep link'i dene
+                window.location.href = spotifyDeepLink;
+                
+                // Eğer açılmazsa, 1 saniye sonra web linkine yönlendir
+                setTimeout(function() {
+                    // Eğer hala bu sayfadaysak, web linkine yönlendir
+                    window.open("{{ data.spotify_url }}", '_blank');
+                }, 1000);
+                
+                event.preventDefault();
+                return false;
+            }
+            // Desktop'ta normal web linkini aç
+            // (event.default davranış devam edecek)
+        }
+        
+        // Alternatif yaklaşım: Sadece web linki kullan
+        function openSpotifySimple() {
+            window.open("{{ data.spotify_url }}", '_blank');
+        }
+    </script>
+</body>
+</html>

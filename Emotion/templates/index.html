@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Duygu Tespiti (Otomatik Kamera)</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; margin-top: 50px; background-color: #f4f4f4; }
+        .container { background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); display: inline-block; width: 320px; }
+        h1 { color: #333; margin-bottom: 20px; }
+        
+        #videoElement { 
+            width: 320px; 
+            height: 240px; 
+            background-color: #000; 
+            border-radius: 8px; 
+            transform: scaleX(-1); /* Ayna görüntüsü için */
+        } 
+        
+        button { 
+            padding: 12px 25px; 
+            font-size: 18px; 
+            cursor: pointer; 
+            background-color: #4CAF50; 
+            color: white; 
+            border: none; 
+            border-radius: 5px; 
+            margin-top: 20px; 
+            width: 100%;
+        }
+        button:disabled { background-color: #ccc; }
+
+        .language-selection {
+            text-align: left;
+            margin-bottom: 20px;
+        }
+        .language-selection select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            font-size: 16px;
+        }
+        #camera-status { color: red; margin-top: 10px; font-weight: bold; }
+    </style>
+</head>
+<body onload="startCamera()">
+    <div class="container">
+        <h1>📸 Yüz İfadeniz</h1>
+        
+        <video autoplay="true" id="videoElement"></video>
+        <canvas id="canvas" style="display: none;"></canvas>
+        <div id="camera-status">Kamera İzni Bekleniyor...</div>
+
+        <div class="language-selection">
+            <label for="language_select">Dinlemek İstediğiniz Dil:</label>
+            <select id="language_select">
+                <option value="Uluslararası">Uluslararası (Dil Seçimi Yok)</option>
+                <option value="Türkçe">Türkçe</option>
+                <option value="İngilizce">İngilizce</option>
+                <option value="Fransızca">Fransızca</option>
+                <option value="Almanca">Almanca</option>
+                <option value="Rusça">Rusça</option>
+                <option value="Korece">Korece</option>
+            </select>
+        </div>
+
+        <button onclick="captureAndPredict()" id="predict-button" disabled>Duyguyu Tespit Et ve Öner</button>
+    </div>
+
+    <script>
+        const video = document.getElementById('videoElement');
+        const canvas = document.getElementById('canvas');
+        const context = canvas.getContext('2d');
+        const predictButton = document.getElementById('predict-button');
+        const statusDiv = document.getElementById('camera-status');
+        const langSelect = document.getElementById('language_select');
+
+        function startCamera() {
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 } })
+                .then(function(stream) {
+                    video.srcObject = stream;
+                    video.onloadedmetadata = function(e) {
+                        video.play();
+                        statusDiv.innerText = "✅ Kamera Açık. Hazır.";
+                        predictButton.disabled = false;
+                    };
+                })
+                .catch(function(err) {
+                    console.error("Kamera erişim hatası: " + err.name);
+                    statusDiv.innerText = "🛑 HATA: Kamera İzni Reddedildi Veya Güvenli Değil (HTTPS Gerekli).";
+                });
+            } else {
+                statusDiv.innerText = "🛑 HATA: Tarayıcınız Kamera Desteği Sunmuyor.";
+            }
+        }
+        
+        function captureAndPredict() {
+            // 1. Video Kare Yakalama
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            // 2. Ayna görüntüsünü düzeltmek için ters çevirerek çiz
+            context.translate(canvas.width, 0);
+            context.scale(-1, 1);
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            context.setTransform(1, 0, 0, 1, 0, 0); // Matrisi sıfırla
+
+            // 3. Canvas içeriğini Base64'e çevir
+            const imageDataURL = canvas.toDataURL('image/png');
+            const selectedLanguage = langSelect.value;
+
+            // Butonu yükleniyor durumuna getir
+            predictButton.innerText = 'İşleniyor... Lütfen Bekleyin';
+            predictButton.disabled = true;
+            predictButton.style.backgroundColor = '#ffc107';
+
+            // 4. Base64 verisini sunucuya gönder
+            fetch('/predict', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: new URLSearchParams({
+                    'image': imageDataURL,
+                    'language_select': selectedLanguage
+                })
+            })
+            .then(response => response.text())
+            .then(html => {
+                // Kamerayı kapat
+                if (video.srcObject) {
+                    video.srcObject.getTracks().forEach(track => track.stop());
+                }
+                document.body.innerHTML = html; // Sonuç sayfasını yükle
+            })
+            .catch(error => {
+                console.error('Tahmin hatası:', error);
+                alert('Tahmin sırasında bir hata oluştu. Sunucuya bağlanılamıyor.');
+                window.location.reload();
+            });
+        }
+    </script>
+</body>
+</html>
